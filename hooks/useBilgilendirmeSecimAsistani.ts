@@ -25,8 +25,8 @@ export function useBilgilendirmeSecimAsistani({
   onModalVazgec,
 }: Options) {
   const anaBaslangicMetni = tr
-    ? 'Anestezi bilgilendirme ekranındasınız. Bilgilendirme metnini okumak veya dinlemek için oku diyebilirsiniz. Bilgilendirme metnini okumadan onay vermek için okumadan onaylıyorum diyebilirsiniz. Bilgilendirme metnini okumadan reddetmek için okumadan reddediyorum diyebilirsiniz.'
-    : 'You are on the anesthesia information screen. You may read the text, consent without reading, or refuse without reading.';
+    ? 'Anestezi bilgilendirme ekranındasınız. Bilgilendirme metnini okumanız veya dinlemeniz önerilir. Okumak veya dinlemek için oku diyebilirsiniz. Okumadan onay vermek için okumadan onaylıyorum diyebilirsiniz. Okumadan reddetmek için okumadan reddediyorum diyebilirsiniz.'
+    : 'You are on the anesthesia information screen. It is recommended that you read the information text. You may read the text, consent without reading, or refuse without reading.';
 
   const anaKomutlar = useMemo(
     () => [

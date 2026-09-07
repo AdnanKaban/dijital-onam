@@ -221,14 +221,17 @@ export default function Imza() {
             onEmpty={onEmpty}
             onBegin={() => setImzaVar(true)}
             autoClear={false}
+            backgroundColor="white"
+            penColor="#000000"
             descriptionText={tr ? "İmzanızı buraya atınız" : "Sign here"}
             clearText={tr ? "Temizle" : "Clear"}
             confirmText={tr ? "Onayla" : "Confirm"}
             webStyle={`
-              .m-signature-pad { box-shadow: none; border: none; }
-              .m-signature-pad--body { border: none; }
+              .m-signature-pad { box-shadow: none; border: none; background-color: #ffffff !important; }
+              .m-signature-pad--body { border: none; background-color: #ffffff !important; }
+              .m-signature-pad--body canvas { background-color: #ffffff !important; }
               .m-signature-pad--footer { display: none; }
-              body, html { height: 100%; }
+              body, html { height: 100%; background-color: #ffffff !important; margin: 0; padding: 0; }
             `}
           />
         </View>

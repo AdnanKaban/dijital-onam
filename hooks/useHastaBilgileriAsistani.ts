@@ -31,6 +31,7 @@ const BAŞLANGIÇ_CEVAPLAR: SesliAsistanCevaplar = {
 
 type Options = {
   onTamamlandi?: (cevaplar: SesliAsistanCevaplar) => void;
+  onDevam?: () => void;
 };
 
 // -----------------------------------------------------------------------------
@@ -83,11 +84,14 @@ export function useSesliAsistan(options: Options = {}) {
 
   const adimRef = useRef<AsistanAdim>('kapali');
   const cevaplarRef = useRef<SesliAsistanCevaplar>(BAŞLANGIÇ_CEVAPLAR);
+  const optionsRef = useRef(options);
   const dinlemeyiKesIstendi = useRef(false);
   const tekrarSayisiRef = useRef(0);
+  const islemYapildiRef = useRef(false);
 
   useEffect(() => { adimRef.current = adim; }, [adim]);
   useEffect(() => { cevaplarRef.current = cevaplar; }, [cevaplar]);
+  useEffect(() => { optionsRef.current = options; }, [options]);
 
   const konus = useCallback((metin: string, sonraCagir?: () => void): void => {
     Speech.stop();
@@ -154,7 +158,16 @@ export function useSesliAsistan(options: Options = {}) {
         if (adimRef.current !== 'kapali' && adimRef.current !== 'tamam' && adimRef.current !== 'ozet') {
           setTimeout(() => {
             if (!dinlemeyiKesIstendi.current) {
-              konus('Sizi duyamadım, tekrar söyler misiniz?', () => dinlemeyiBaslat());
+              tekrarSayisiRef.current++;
+              if (tekrarSayisiRef.current <= 1) {
+                konus('Sizi duyamadım, tekrar söyler misiniz?', () => {
+                  islemYapildiRef.current = false;
+                  dinlemeyiBaslat();
+                });
+              } else {
+                islemYapildiRef.current = false;
+                dinlemeyiBaslat();
+              }
             }
           }, 500);
         }
@@ -181,17 +194,23 @@ export function useSesliAsistan(options: Options = {}) {
   }, []);
 
   const islemeCevap = useCallback((metin: string, su_anki_adim: AsistanAdim) => {
+    if (islemYapildiRef.current) return;
+    islemYapildiRef.current = true;
+
     if (su_anki_adim === 'sigaraSoru') {
       const cevap = evetMiHayirMi(metin);
       if (cevap === null) {
         tekrarSayisiRef.current++;
+        islemYapildiRef.current = false;
         if (tekrarSayisiRef.current >= 3) {
           setHataMesaji('Cevap anlaşılamadı. Lütfen formu manuel doldurun.');
+          adimRef.current = 'tamam';
           setAdim('tamam');
           tekrarSayisiRef.current = 0;
           return;
         }
         konus('Lütfen evet veya hayır olarak cevaplayın.', () => {
+          islemYapildiRef.current = false;
           ExpoSpeechRecognitionModule.start({
             lang: 'tr-TR', interimResults: true, continuous: false,
             contextualStrings: ['evet', 'hayır'],
@@ -203,11 +222,13 @@ export function useSesliAsistan(options: Options = {}) {
       const yeniCevaplar = { ...cevaplarRef.current, sigaraKullanimi: cevap };
       setCevaplar(yeniCevaplar);
       if (cevap === 'evet') {
+        adimRef.current = 'sigaraYil';
         setAdim('sigaraYil');
-        konus('Kaç yıldır sigara kullanıyorsunuz?', () => dinlemeyiBaslat());
+        konus('Kaç yıldır sigara kullanıyorsunuz?', () => { islemYapildiRef.current = false; dinlemeyiBaslat(); });
       } else {
+        adimRef.current = 'alkolSoru';
         setAdim('alkolSoru');
-        konus('Alkol kullanıyor musunuz?', () => dinlemeyiBaslat());
+        konus('Alkol kullanıyor musunuz?', () => { islemYapildiRef.current = false; dinlemeyiBaslat(); });
       }
       return;
     }
@@ -216,13 +237,16 @@ export function useSesliAsistan(options: Options = {}) {
       const sayi = sayiCikar(metin);
       if (sayi === null) {
         tekrarSayisiRef.current++;
+        islemYapildiRef.current = false;
         if (tekrarSayisiRef.current >= 3) {
+          adimRef.current = 'alkolSoru';
           setAdim('alkolSoru');
-          konus('Sayı anlaşılamadı, devam ediyoruz. Alkol kullanıyor musunuz?', () => dinlemeyiBaslat());
+          konus('Sayı anlaşılamadı, devam ediyoruz. Alkol kullanıyor musunuz?', () => { islemYapildiRef.current = false; dinlemeyiBaslat(); });
           tekrarSayisiRef.current = 0;
           return;
         }
         konus('Lütfen bir sayı söyleyin. Örneğin: on yıldır.', () => {
+          islemYapildiRef.current = false;
           ExpoSpeechRecognitionModule.start({ lang: 'tr-TR', interimResults: true, continuous: false });
         });
         return;
@@ -230,8 +254,9 @@ export function useSesliAsistan(options: Options = {}) {
       tekrarSayisiRef.current = 0;
       const yeniCevaplar = { ...cevaplarRef.current, sigaraYil: sayi };
       setCevaplar(yeniCevaplar);
+      adimRef.current = 'sigaraPaket';
       setAdim('sigaraPaket');
-      konus('Günde kaç paket sigara içiyorsunuz?', () => dinlemeyiBaslat());
+      konus('Günde kaç paket sigara içiyorsunuz?', () => { islemYapildiRef.current = false; dinlemeyiBaslat(); });
       return;
     }
 
@@ -239,13 +264,16 @@ export function useSesliAsistan(options: Options = {}) {
       const sayi = sayiCikar(metin);
       if (sayi === null) {
         tekrarSayisiRef.current++;
+        islemYapildiRef.current = false;
         if (tekrarSayisiRef.current >= 3) {
+          adimRef.current = 'alkolSoru';
           setAdim('alkolSoru');
-          konus('Sayı anlaşılamadı, devam ediyoruz. Alkol kullanıyor musunuz?', () => dinlemeyiBaslat());
+          konus('Sayı anlaşılamadı, devam ediyoruz. Alkol kullanıyor musunuz?', () => { islemYapildiRef.current = false; dinlemeyiBaslat(); });
           tekrarSayisiRef.current = 0;
           return;
         }
         konus('Lütfen bir sayı söyleyin. Örneğin: bir paket.', () => {
+          islemYapildiRef.current = false;
           ExpoSpeechRecognitionModule.start({ lang: 'tr-TR', interimResults: true, continuous: false });
         });
         return;
@@ -253,8 +281,9 @@ export function useSesliAsistan(options: Options = {}) {
       tekrarSayisiRef.current = 0;
       const yeniCevaplar = { ...cevaplarRef.current, sigaraPaketGun: sayi };
       setCevaplar(yeniCevaplar);
+      adimRef.current = 'alkolSoru';
       setAdim('alkolSoru');
-      konus('Alkol kullanıyor musunuz?', () => dinlemeyiBaslat());
+      konus('Alkol kullanıyor musunuz?', () => { islemYapildiRef.current = false; dinlemeyiBaslat(); });
       return;
     }
 
@@ -262,13 +291,16 @@ export function useSesliAsistan(options: Options = {}) {
       const cevap = evetMiHayirMi(metin);
       if (cevap === null) {
         tekrarSayisiRef.current++;
+        islemYapildiRef.current = false;
         if (tekrarSayisiRef.current >= 3) {
+          adimRef.current = 'ozet';
           setAdim('ozet');
           ozetOku(cevaplarRef.current);
           tekrarSayisiRef.current = 0;
           return;
         }
         konus('Lütfen evet veya hayır olarak cevaplayın.', () => {
+          islemYapildiRef.current = false;
           ExpoSpeechRecognitionModule.start({
             lang: 'tr-TR', interimResults: true, continuous: false,
             contextualStrings: ['evet', 'hayır'],
@@ -279,11 +311,27 @@ export function useSesliAsistan(options: Options = {}) {
       tekrarSayisiRef.current = 0;
       const yeniCevaplar = { ...cevaplarRef.current, alkol: cevap };
       setCevaplar(yeniCevaplar);
+      adimRef.current = 'ozet';
       setAdim('ozet');
       ozetOku(yeniCevaplar);
       return;
     }
-  }, [konus, dinlemeyiBaslat]);
+
+    if (su_anki_adim === 'tamam') {
+      const temiz = metin.toLowerCase().trim();
+      if (temiz.includes('devam') || temiz.includes('ilerle') || temiz.includes('tamam')) {
+        dinlemeyiKes();
+        setTimeout(() => {
+          optionsRef.current.onDevam?.();
+        }, 200);
+        return;
+      }
+      // Anlaşılmayan komut — sessizce tekrar dinle
+      islemYapildiRef.current = false;
+      dinlemeyiBaslat();
+      return;
+    }
+  }, [konus, dinlemeyiBaslat, dinlemeyiKes]);
 
   // ---------------------------------------------------------------------------
   // ÖZET OKUMA — GÜNCELLEME: Erişilebilirlik için daha açıklayıcı yönlendirme
@@ -297,14 +345,19 @@ export function useSesliAsistan(options: Options = {}) {
     // Önce özet, sonra net yönlendirme — okuma güçlüğü olan kullanıcı için
     const ozet =
       `Verdiğiniz bilgiler şöyle: ${sigaraDurum}${alkolDurum}` +
-      `Şimdi ekranın en altındaki yanıp sönen kırmızı devam et butonuna basın. ` +
-      `Tekrar ediyorum: ekranın en altındaki kırmızı butona basın.`;
+      `Devam etmek için en aşağıda bulunan devam butonuna tıklayın veya devam diyin.`;
 
     konus(ozet, () => {
+      adimRef.current = 'tamam';
       setAdim('tamam');
-      options.onTamamlandi?.(cv);
+      optionsRef.current.onTamamlandi?.(cv);
+      // State güncellemeleri tamamlansın, sonra dinlemeye başla
+      setTimeout(() => {
+        islemYapildiRef.current = false;
+        dinlemeyiBaslat();
+      }, 500);
     });
-  }, [konus, options]);
+  }, [konus, dinlemeyiBaslat]);
 
   // ---------------------------------------------------------------------------
   // Public API
@@ -322,6 +375,7 @@ export function useSesliAsistan(options: Options = {}) {
     setCevaplar(BAŞLANGIÇ_CEVAPLAR);
     cevaplarRef.current = BAŞLANGIÇ_CEVAPLAR;
     tekrarSayisiRef.current = 0;
+    islemYapildiRef.current = false;
     setHataMesaji(null);
     setSonAlinanMetin('');
     setAdim('sigaraSoru');

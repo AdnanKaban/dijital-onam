@@ -84,6 +84,7 @@ export function useSesliYonlendirme({
 
   const dinlemeyiKesIstendi = useRef(false);
   const islemYapildiRef = useRef(false);
+  const noSpeechSayisi = useRef(0);
 
   useEffect(() => {
     aktifRef.current = aktif;
@@ -127,6 +128,8 @@ export function useSesliYonlendirme({
 
   const dinlemeyiBaslat = useCallback(async () => {
     if (!aktifRef.current) return;
+
+    islemYapildiRef.current = false;
 
     try {
       dinlemeyiKesIstendi.current = false;
@@ -234,6 +237,7 @@ export function useSesliYonlendirme({
       for (const komut of komutlarRef.current) {
         if (komutEslesiyor(metin, komut.ifadeler)) {
           islemYapildiRef.current = true;
+          noSpeechSayisi.current = 0;
 
           dinlemeyiKes();
 
@@ -246,6 +250,7 @@ export function useSesliYonlendirme({
       }
 
       konus('Komut anlaşılamadı. Lütfen tekrar deneyin.', () => {
+        noSpeechSayisi.current = 1;
         if (!dinlemeyiKesIstendi.current && aktifRef.current) {
           dinlemeyiBaslat();
         }
@@ -287,9 +292,14 @@ export function useSesliYonlendirme({
         ) {
           setTimeout(() => {
             if (!dinlemeyiKesIstendi.current && aktifRef.current) {
-              konus('Sizi duyamadım, tekrar söyler misiniz?', () =>
-                dinlemeyiBaslat()
-              );
+              noSpeechSayisi.current++;
+              if (noSpeechSayisi.current <= 1) {
+                konus('Sizi duyamadım, tekrar söyler misiniz?', () =>
+                  dinlemeyiBaslat()
+                );
+              } else {
+                dinlemeyiBaslat();
+              }
             }
           }, 500);
         } else {
@@ -304,6 +314,10 @@ export function useSesliYonlendirme({
       'result',
       (event: ExpoSpeechRecognitionResultEvent) => {
         if (!aktifRef.current) {
+          return;
+        }
+
+        if (dinlemeyiKesIstendi.current) {
           return;
         }
 
@@ -336,6 +350,7 @@ export function useSesliYonlendirme({
     if (!aktifRef.current) return;
 
     islemYapildiRef.current = false;
+    noSpeechSayisi.current = 0;
 
     konus(baslangicMetni, () => {
       dinlemeyiBaslat();
@@ -355,6 +370,7 @@ export function useSesliYonlendirme({
     setHataMesaji(null);
 
     islemYapildiRef.current = false;
+    noSpeechSayisi.current = 0;
   }, [dinlemeyiKes]);
 
   // ---------------------------------------------------------------------------

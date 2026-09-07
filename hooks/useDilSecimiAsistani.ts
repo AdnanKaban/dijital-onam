@@ -34,7 +34,7 @@ export function useDilSecimiAsistani({
 
   return useSesliYonlendirme({
     baslangicMetni:
-      'Dil seçimi ekranındasınız. Türkçe devam etmek için Türkçe diyebilirsiniz. İngilizce devam etmek için İngilizce diyebilirsiniz.',
+      'Dil seçimi ekranındasınız. Türkçe devam etmek için Türkçe diyebilirsiniz.',
     komutlar,
     aktif,
   });

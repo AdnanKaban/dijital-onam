@@ -89,6 +89,11 @@ export default function DilSecimi() {
     Speech.speak("Türkçe seçildi. Devam etmek için devam diyebilirsiniz.", {
       language: "tr-TR",
       rate: 0.9,
+      onDone: () => {
+        setTimeout(() => {
+          dilAsistani.dinlemeyiBaslat();
+        }, 300);
+      },
     });
   };
 
@@ -96,9 +101,14 @@ export default function DilSecimi() {
     setSelectedLang("en");
     Speech.stop();
 
-    Speech.speak("English selected. Say continue to proceed.", {
+    Speech.speak("English selected. Say continue or press the continue button to proceed.", {
       language: "en-US",
       rate: 0.9,
+      onDone: () => {
+        setTimeout(() => {
+          dilAsistani.dinlemeyiBaslat();
+        }, 300);
+      },
     });
   };
 
@@ -142,7 +152,36 @@ export default function DilSecimi() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      dilAsistani.baslat();
+      Speech.stop();
+      // Önce Türkçe kısım
+      Speech.speak('Dil seçimi ekranındasınız. Türkçe devam etmek için Türkçe diyebilirsiniz.', {
+        language: 'tr-TR',
+        rate: 0.9,
+        onDone: () => {
+          // Sonra İngilizce kısım — İngilizce aksanla
+          setTimeout(() => {
+            Speech.speak('For English, say English or press the English button.', {
+              language: 'en-US',
+              rate: 0.9,
+              onDone: () => {
+                setTimeout(() => {
+                  dilAsistani.dinlemeyiBaslat();
+                }, 300);
+              },
+              onError: () => {
+                setTimeout(() => {
+                  dilAsistani.dinlemeyiBaslat();
+                }, 300);
+              },
+            });
+          }, 200);
+        },
+        onError: () => {
+          setTimeout(() => {
+            dilAsistani.dinlemeyiBaslat();
+          }, 300);
+        },
+      });
     }, 700);
 
     return () => {

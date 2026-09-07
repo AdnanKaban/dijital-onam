@@ -30,6 +30,8 @@ export default function BilgilendirmeScreen() {
   const [onayBeklenenBolum, setOnayBeklenenBolum] = useState<number | null>(null);
   const [finalKararBekleniyor, setFinalKararBekleniyor] = useState(false);
 
+  const manualAdvanceRef = useRef(false);
+
   const allSectionsRead = readSections.size === SECTIONS.length;
 
   const scrollToY = (y: number) => {
@@ -59,6 +61,29 @@ export default function BilgilendirmeScreen() {
       else next.add(id);
       return next;
     });
+  };
+
+  // Checkbox tıklanınca: bölümü okundu işaretle, TTS durdur, sonraki bloğa geç
+  const onaylaVeIlerle = (sectionId: string, sectionIndex: number) => {
+    manualAdvanceRef.current = true;
+    Speech.stop();
+    bilgilendirmeAsistani.durdur();
+    markSectionRead(sectionId);
+    setSpeakingSection(null);
+
+    const nextIndex = sectionIndex + 1;
+    if (nextIndex < SECTIONS.length) {
+      setSesliAkisAktif(true);
+      setOnayBeklenenBolum(null);
+      setTimeout(() => {
+        sesliBolumuOku(nextIndex);
+      }, 500);
+    } else {
+      setSesliAkisAktif(true);
+      setTimeout(() => {
+        tamamlaSesliBilgilendirme();
+      }, 500);
+    }
   };
 
   const markSectionRead = (id: string) => {
@@ -124,6 +149,10 @@ export default function BilgilendirmeScreen() {
       .replace(/\bVII-/g, 'Yedinci madde:')
       .replace(/\bVIII-/g, 'Sekizinci madde:')
       .replace(/["“”]/g, '')
+      // Genel kural: 3+ harfli BÜYÜK HARF kelimeleri Title Case'e çevir (TTS harf harf okumasın)
+      .replace(/\b([A-ZÀ-ÖÙ-ÝĞÜŞİÖÇ]{3,})\b/g, (match) => {
+        return match.charAt(0) + match.slice(1).toLocaleLowerCase('tr-TR');
+      })
       .replace(/\s+/g, ' ')
       .trim();
   };
@@ -200,6 +229,11 @@ export default function BilgilendirmeScreen() {
         },
         onStopped: () => {
           setSpeakingSection(null);
+          // Manuel ilerleme (checkbox tıklama) durumunda onay beklemeye geçme
+          if (!manualAdvanceRef.current) {
+            setOnayBeklenenBolum(index);
+          }
+          manualAdvanceRef.current = false;
         },
         onError: () => {
           setSpeakingSection(null);
@@ -263,6 +297,7 @@ export default function BilgilendirmeScreen() {
   };
 
   const sesliAkisiDurdur = () => {
+    manualAdvanceRef.current = true;
     Speech.stop();
     bilgilendirmeAsistani.durdur();
 
@@ -350,6 +385,24 @@ export default function BilgilendirmeScreen() {
 
     return () => clearTimeout(timer);
   }, [tr, onayBeklenenBolum, finalKararBekleniyor, sesliAkisAktif]);
+
+  // Tüm bloklar tamamlandığında otomatik olarak genel onaya geç
+  useEffect(() => {
+    if (!tr) return;
+    if (!allSectionsRead) return;
+    if (finalKararBekleniyor) return;
+
+    setSesliAkisAktif(true);
+    setSpeakingSection(null);
+    setOnayBeklenenBolum(null);
+
+    const timer = setTimeout(() => {
+      tamamlaSesliBilgilendirme();
+    }, 600);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allSectionsRead]);
 
   return (
     <LinearGradient colors={['#E57373', '#C62828']} style={styles.container}>
@@ -494,7 +547,13 @@ export default function BilgilendirmeScreen() {
 
                 <TouchableOpacity
                   style={[styles.readCheck, okunmus && styles.readCheckActive]}
-                  onPress={() => toggleRead(section.id)}
+                  onPress={() => {
+                    if (okunmus) {
+                      toggleRead(section.id);
+                    } else {
+                      onaylaVeIlerle(section.id, idx);
+                    }
+                  }}
                 >
                   <View style={[styles.checkbox, okunmus && styles.checkboxActive]}>
                     {okunmus && <Text style={styles.checkboxTick}>✓</Text>}

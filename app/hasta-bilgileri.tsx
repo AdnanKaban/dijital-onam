@@ -14,7 +14,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { useSesliAsistan } from '../hooks/useSesliAsistan';
+import { useSesliAsistan } from '../hooks/useHastaBilgileriAsistani';
 
 // =============================================================================
 // HASTA BİLGİLERİ FORMU + SESLİ ASİSTAN
@@ -73,6 +73,9 @@ export default function HastaBilgileriScreen() {
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 1500);
     },
+    onDevam: () => {
+      handleContinue();
+    },
   });
 
   useEffect(() => {
@@ -122,30 +125,9 @@ export default function HastaBilgileriScreen() {
     }
   }, [dinleniyor, dinlemePulse]);
 
-  // Devam et butonu — asistan TAMAM olunca scale pulse + opacity blink
+  // Devam et butonu — asistan TAMAM olunca vurgula (animasyonsuz)
   useEffect(() => {
-    if (asistanAdim === 'tamam') {
-      // Scale pulse
-      const scaleAnim = Animated.loop(
-        Animated.sequence([
-          Animated.timing(devamPulse, { toValue: 1.08, duration: 500, useNativeDriver: true, easing: Easing.inOut(Easing.ease) }),
-          Animated.timing(devamPulse, { toValue: 1, duration: 500, useNativeDriver: true, easing: Easing.inOut(Easing.ease) }),
-        ])
-      );
-      // Opacity blink (daha yavaş, dikkat çekici)
-      const opacityAnim = Animated.loop(
-        Animated.sequence([
-          Animated.timing(devamOpacity, { toValue: 0.6, duration: 600, useNativeDriver: true }),
-          Animated.timing(devamOpacity, { toValue: 1, duration: 600, useNativeDriver: true }),
-        ])
-      );
-      scaleAnim.start();
-      opacityAnim.start();
-      return () => {
-        scaleAnim.stop();
-        opacityAnim.stop();
-      };
-    } else {
+    if (asistanAdim !== 'tamam') {
       devamPulse.setValue(1);
       devamOpacity.setValue(1);
     }
@@ -392,20 +374,14 @@ export default function HastaBilgileriScreen() {
               </Text>
             </View>
 
-            {/* DEVAM ET BUTONU - asistan tamam olunca kırmızı yanıp söner */}
-            <Animated.View style={{
-              transform: [{ scale: devamPulse }],
-              opacity: asistanAdim === 'tamam' ? devamOpacity : 1,
-            }}>
+            {/* DEVAM ET BUTONU */}
+            <View>
               <TouchableOpacity
                 style={[
                   styles.continueBtn,
                   asistanAdim === 'tamam' && styles.continueBtnHighlight,
                 ]}
                 onPress={handleContinue}>
-                {asistanAdim === 'tamam' && (
-                  <Text style={styles.continueBtnIcon}>👉</Text>
-                )}
                 <Text style={[
                   styles.continueBtnText,
                   asistanAdim === 'tamam' && styles.continueBtnTextHighlight,
@@ -413,7 +389,7 @@ export default function HastaBilgileriScreen() {
                   {tr ? 'Devam Et →' : 'Continue →'}
                 </Text>
               </TouchableOpacity>
-            </Animated.View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -534,15 +510,10 @@ const styles = StyleSheet.create({
   },
   // DEVAM ET BUTONU - asistan tamam olunca (vurgulu kırmızı)
   continueBtnHighlight: {
-    backgroundColor: '#D32F2F',
-    borderWidth: 3,
-    borderColor: '#FFEB3B',
-    shadowColor: '#FF0000',
-    shadowOpacity: 0.6,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 12,
-    padding: 20,
+    backgroundColor: '#2E7D32',
+    borderWidth: 2,
+    borderColor: '#4CAF50',
+    padding: 18,
   },
   continueBtnIcon: { fontSize: 22, marginRight: 8 },
   continueBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },

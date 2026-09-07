@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -60,19 +60,23 @@ export default function GirisEkrani() {
     onGiris: handleEDevletGiris,
   });
 
+  const girisAsistaniRef = useRef(girisAsistani);
+  girisAsistaniRef.current = girisAsistani;
+
   useEffect(() => {
     if (durum !== 'bekliyor') return;
 
     const timer = setTimeout(() => {
-      girisAsistani.baslat();
+      girisAsistaniRef.current.baslat();
     }, 700);
 
     return () => {
       clearTimeout(timer);
-      girisAsistani.durdur();
+      girisAsistaniRef.current.durdur();
       Speech.stop();
     };
-  }, [durum, girisAsistani]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [durum]);
 
   return (
     <LinearGradient colors={['#E57373', '#C62828']} style={styles.container}>
